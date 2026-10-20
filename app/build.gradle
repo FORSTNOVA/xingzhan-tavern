@@ -1,12 +1,4 @@
 plugins { id 'com.android.application' }
-tasks.register('packSynthesis', Exec) {
-    workingDir rootProject.projectDir
-    commandLine 'node', rootProject.file('scripts/pack-synthesis.mjs').absolutePath
-    inputs.dir rootProject.file('plugins/xingzhan-synthesis')
-    inputs.file rootProject.file('scripts/pack-synthesis.mjs')
-    outputs.files(['manifest.json','index.js','media.js','style.css','system.js','kokoro-blend.js','mascot.js','mascot.png'].collect { rootProject.file('app/src/main/assets/xingzhan-synthesis-' + it) })
-    outputs.file rootProject.file('artifacts/xingzhan-synthesis.zip')
-}
 tasks.register('packTavern', Exec) {
     workingDir rootProject.projectDir
     commandLine 'node', rootProject.file('scripts/pack-tavern.mjs').absolutePath
@@ -41,7 +33,7 @@ tasks.register('extractLocalDreamNpuCore') {
         logger.lifecycle("Extracted Local Dream ${extracted.length()} byte native helper into generated jniLibs")
     }
 }
-tasks.named('preBuild').configure { dependsOn 'packSynthesis', 'packTavern', 'extractLocalDreamNpuCore' }
+tasks.named('preBuild').configure { dependsOn 'packTavern', 'extractLocalDreamNpuCore' }
 android {
     namespace 'cn.jiuguan.probe'
     compileSdk 36
@@ -52,7 +44,7 @@ android {
         minSdk 26
         targetSdk 36
         versionCode 2
-        versionName '0.2-probe'
+        versionName (project.findProperty('slimVersionName') ?: '0.2-probe-nosynthesis-local.1').toString()
         buildConfigField 'boolean', 'WAKELOCK_PROBE', (project.findProperty('probeWakeLock') ?: 'false').toString()
         ndk { abiFilters 'arm64-v8a' }
         buildConfigField 'boolean', 'LOCAL_NPU_ENGINE_PROBE', (project.findProperty('localNpuEngineProbe') ?: 'false').toString()

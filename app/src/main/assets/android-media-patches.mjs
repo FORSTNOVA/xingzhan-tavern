@@ -277,14 +277,15 @@ export async function patchMedia(root,assetRoot){
  } catch (error) {
   console.error('[XINGZHAN] Per-card worldbook scope could not be installed:', error);
  }
- const plugin=path.join(assetRoot,'.android-global-extensions','xingzhan-synthesis');await fs.mkdir(plugin,{recursive:true});
- const files=['manifest.json','index.js','media.js','style.css','system.js','kokoro-blend.js','mascot.js','mascot.png'];const hash=createHash('sha256');for(const name of files)hash.update(await fs.readFile(path.join(assetRoot,'xingzhan-synthesis-'+name)));const bundledHash=hash.digest('hex');
- let installedHash;try{installedHash=await fs.readFile(path.join(plugin,'.apk-bundle-hash'),'utf8');}catch(error){if(error.code!=='ENOENT')throw error;}
- if(installedHash!==bundledHash){for(const name of files)await fs.copyFile(path.join(assetRoot,'xingzhan-synthesis-'+name),path.join(plugin,name));await fs.writeFile(path.join(plugin,'.apk-bundle-hash'),bundledHash);}
+ const plugin=path.join(assetRoot,'.android-global-extensions','xingzhan-synthesis');
+ try{await fs.rm(plugin,{recursive:true,force:true});}catch{}
+ const originalPlugin=path.join(root,'public/scripts/extensions/third-party','xingzhan-synthesis');
+ try{await fs.rm(originalPlugin,{recursive:true,force:true});}catch{}
  const users=path.join(assetRoot,'data');let entries=[];try{entries=await fs.readdir(users,{withFileTypes:true});}catch(error){if(error.code!=='ENOENT')throw error;}
  for(const user of entries.filter(entry=>entry.isDirectory())){
   const file=path.join(users,user.name,'settings.json');let settings;try{settings=JSON.parse(await fs.readFile(file,'utf8'));}catch(error){if(error.code==='ENOENT')continue;throw error;}
   const ext=settings.extension_settings;let changed=false;
+  if(ext?.xingzhanSynthesis){delete ext.xingzhanSynthesis;changed=true;}
   if(ext?.tts?.currentProvider==='星栈 Gemini TTS'){ext.tts.currentProvider='OpenAI Compatible';ext.tts.enabled=false;changed=true;}
   if(ext?.sd?.google_api==='xingzhan'){ext.sd.google_api='makersuite';changed=true;}
   if(changed){const backup=file+'.before-synthesis-plugin';try{await fs.copyFile(file,backup,fs.constants.COPYFILE_EXCL);}catch(error){if(error.code!=='EEXIST')throw error;}await fs.writeFile(file+'.synthesis-tmp',JSON.stringify(settings));await fs.rename(file+'.synthesis-tmp',file);}
