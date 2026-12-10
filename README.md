@@ -2,9 +2,17 @@
 
 星栈酒馆将 SillyTavern 前后端、Node 移动运行时与 Android WebView 装在同一个应用中。打开应用即可在本机运行酒馆，无需 Termux 或另装浏览器。项目还包含独立的「星栈合成」扩展，用于角色配音与图片生成。
 
-## 下载
+## v0.3.0 无插件正式版
 
-当前主程序：[v0.2-probe](https://github.com/FORSTNOVA/xingzhan-tavern/releases/tag/v0.2-probe) · [下载 Android APK](https://github.com/FORSTNOVA/xingzhan-tavern/releases/download/v0.2-probe/xingzhan-tavern-v0.2-probe.apk)。安装包仅支持 **arm64-v8a**，最低系统版本为 **Android 8.0（API 26）**。安装后首次启动需等待内嵌资源解压及本地服务就绪。
+[下载 Android APK](https://github.com/FORSTNOVA/xingzhan-tavern/releases/download/v0.3.0/xingzhan-tavern-v0.3.0.apk) · [发布说明与 SHA-256 校验文件](https://github.com/FORSTNOVA/xingzhan-tavern/releases/tag/v0.3.0)
+
+适用于 Android 8.0 及以上的 arm64-v8a 设备。聊天输入框左侧的时钟可以切换到其他角色或群组的最近聊天。「世界书 → 选择以编辑」支持按书名搜索当前用户已导入的全部世界书。这一版还改进了长回复排版、聊天保存和意外断流后保留部分回复的行为。
+
+包名为 `cn.jiuguan.probe`，版本代码为 `7`，沿用前版签名。从带星栈合成的旧版本覆盖安装时，会移除该扩展及其设置，请先备份需要保留的数据。构建步骤见[无插件版说明](SLIM-BUILD.md)。
+
+## v0.2-probe 历史版本
+
+旧版主程序：[v0.2-probe](https://github.com/FORSTNOVA/xingzhan-tavern/releases/tag/v0.2-probe) · [下载 Android APK](https://github.com/FORSTNOVA/xingzhan-tavern/releases/download/v0.2-probe/xingzhan-tavern-v0.2-probe.apk)。以下说明记录该版本的功能。安装包仅支持 **arm64-v8a**，最低系统版本为 **Android 8.0（API 26）**。安装后首次启动需等待内嵌资源解压及本地服务就绪。
 
 主 APK SHA-256：`fc989c961b7653b53b14d18f81a415fe3293759fb1c7197d636288f4bcc9a3e5`。当前仍是 probe 测试版，为支持覆盖安装，使用与 v0.1-probe 相同的 Android 调试签名。
 

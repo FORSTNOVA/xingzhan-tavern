@@ -67,7 +67,7 @@ public class NodeService extends Service {
                 }
                 long overlayStartedAt = android.os.SystemClock.elapsedRealtime();
                 File boot = new File(root, "android-bootstrap.mjs");
-                for(String name:new String[]{"android-bootstrap.mjs","android-updates.mjs","android-management.mjs","android-management.html","android-patches.mjs","android-git.mjs","android-routes.mjs","android-downloads.js","android-probe.html","android-media.mjs","localdream-codec.mjs","android-media-patches.mjs","android-characters.js","android-characters.version"}) {
+                for(String name:new String[]{"android-bootstrap.mjs","android-updates.mjs","android-management.mjs","android-management.html","android-patches.mjs","android-chat-patch.mjs","android-chat.patch","android-git.mjs","android-routes.mjs","android-downloads.js","android-probe.html","android-media.mjs","localdream-codec.mjs","android-media-patches.mjs","android-characters.js","android-characters.version"}) {
                     try (InputStream in = getAssets().open(name); OutputStream out = new FileOutputStream(new File(root,name))) { byte[] buffer = new byte[32768]; int n; while ((n=in.read(buffer))>0) out.write(buffer,0,n); }
                 }
                 Log.i("TavernStartup", "android-assets-copy elapsedMs=" + (android.os.SystemClock.elapsedRealtime()-overlayStartedAt));

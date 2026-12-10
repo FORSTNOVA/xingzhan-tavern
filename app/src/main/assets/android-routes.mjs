@@ -14,6 +14,17 @@ export function trackAndroidRequests(req,res,next){
 }
 export function installAndroidRoutes(app){
  installMediaRoutes(app);
+ const timingStages = new Set(['send_click', 'save_start', 'user_saved', 'frontend_send', 'frontend_headers', 'first_event', 'first_visible']);
+ app.post('/api/android/chat-timing', (req, res) => {
+  if (!req.user) return res.sendStatus(403);
+  const { id, events } = req.body ?? {};
+  if (typeof id !== 'string' || !/^[a-z0-9-]{1,80}$/i.test(id) || !Array.isArray(events) || events.length > timingStages.size ||
+      !events.every(event => Array.isArray(event) && event.length === 2 && timingStages.has(event[0]) && Number.isSafeInteger(event[1]))) {
+   return res.sendStatus(400);
+  }
+  console.info('[TavernTimingUI]', JSON.stringify({ id, events }));
+  res.sendStatus(204);
+ });
  const directory=path.join(process.env.APK_BASE_ROOT || root,'.android-downloads');fs.mkdirSync(directory,{recursive:true});
  for(const name of fs.readdirSync(directory))if(/^[a-f0-9]{64}\.json$/.test(name)){try{const metadata=JSON.parse(fs.readFileSync(path.join(directory,name)));if(Date.now()-metadata.created>86400000){fs.rmSync(path.join(directory,name));fs.rmSync(path.join(directory,name.replace('.json','.bin')),{force:true});}}catch{}}
  app.post('/api/android/download',express.raw({type:'application/octet-stream',limit:'128mb'}),(req,res)=>{

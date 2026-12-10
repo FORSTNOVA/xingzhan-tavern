@@ -4,7 +4,8 @@ $assets = Join-Path $repo 'app/src/main/assets/tavern.zip'
 $slim = Join-Path $repo 'artifacts/tavern-slim.zip'
 $debug = Join-Path $repo 'app/build/outputs/apk/debug/app-debug.apk'
 $metadata = Join-Path $repo 'app/build/outputs/apk/debug/output-metadata.json'
-$output = Join-Path $repo 'artifacts/xingzhan-tavern-v0.2-probe-nosynthesis-slim-local.1.apk'
+$version = '0.3.0'
+$output = Join-Path $repo "artifacts/xingzhan-tavern-v$version.apk"
 $assetsBackup = Join-Path $repo 'artifacts/.tavern-before-slim.zip'
 $debugBackup = Join-Path $repo 'artifacts/.app-debug-before-slim.apk'
 $metadataBackup = Join-Path $repo 'artifacts/.output-metadata-before-slim.json'
@@ -23,7 +24,7 @@ try {
     Copy-Item -LiteralPath $slim -Destination $assets -Force
     Push-Location $repo
     try {
-        & .\gradlew.bat :app:assembleDebug --offline -x :app:packTavern '-PslimVersionName=0.2-probe-nosynthesis-slim-local.1'
+        & .\gradlew.bat :app:assembleDebug --offline -x :app:packTavern "-PslimVersionName=$version" '-PslimVersionCode=7'
         if ($LASTEXITCODE -ne 0) { throw "Gradle failed with exit code $LASTEXITCODE" }
     } finally { Pop-Location }
     Copy-Item -LiteralPath $debug -Destination $output -Force

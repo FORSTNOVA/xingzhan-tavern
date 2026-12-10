@@ -1,6 +1,8 @@
 import fs from 'node:fs/promises';
+import { createRequire } from 'node:module';
 import path from 'node:path';
 import { patchMedia } from './android-media-patches.mjs';
+import { applyAndroidChatPatch } from './android-chat-patch.mjs';
 
 const startupMarker='/* XINGZHAN_STARTUP_TIMING_V1 */';
 const startupBackup='.android-startup-script.backup';
@@ -275,11 +277,77 @@ async function enforceTtsRetention(root, assetRoot, days = 7) {
   console.warn('[XINGZHAN_TTS] 语音缓存淘汰失败:', e.message);
  }
 }
+export async function patchWorldEditorPicker(root) {
+ const file = path.join(root, 'public/scripts/world-info.js');
+ const source = await fs.readFile(file, 'utf8');
+ const marker = '    // Android: search all world books in Pick to Edit.';
+ if (source.includes(marker)) return;
+ const newline = source.includes('\r\n') ? '\r\n' : '\n';
+ const mobileGuard = ['    // Not needed on mobile', '    if (!isMobile()) {', ''].join(newline);
+ const editor = "        $('#world_editor_select').select2({";
+ const activeBooks = "        $('#world_info').select2({";
+ const start = source.indexOf(mobileGuard + editor);
+ const end = source.indexOf(activeBooks, start);
+ if (start < 0 || end < 0) throw new Error('世界书“选择以编辑”初始化位置已变化，无法启用移动端检索');
+ const picker = source.slice(start + mobileGuard.length, end);
+ if (!picker.trimEnd().endsWith('});')) throw new Error('世界书选择器初始化不完整');
+ const patched = source.slice(0, start) + marker + newline + picker.replace(/^    /gm, '') + mobileGuard + source.slice(end);
+ const writeAtomic = createRequire(file)('write-file-atomic');
+ await writeAtomic(file, patched, 'utf8');
+}
+
+export async function patchRecentChatsButton(root) {
+ const file = path.join(root, 'public/scripts/welcome-screen.js');
+ const source = await fs.readFile(file, 'utf8');
+ const marker = '// Android: return to the recent chats list from the composer.';
+ if (source.includes(marker)) return;
+ const init = 'export function initWelcomeScreen() {';
+ if (source.split(init).length !== 2) throw new Error('最近聊天初始化入口已变化，无法安装快捷按钮');
+ const button = `
+    ${marker}
+    const recentLabel = t\`Recent Chats\`;
+    const recentButton = $('<button type="button" class="menu_button fa-solid fa-clock-rotate-left"></button>')
+        .attr({ id: 'android_recent_chats', title: recentLabel, 'aria-label': recentLabel })
+        .css({ order: 1, alignSelf: 'center', flex: '0 0 var(--bottomFormBlockSize)', height: 'var(--bottomFormBlockSize)', margin: 0 })
+        .insertAfter('#leftSendForm');
+    const updateRecentButton = () => recentButton.toggle(getCurrentChatId() !== undefined);
+    updateRecentButton();
+    eventSource.on(event_types.CHAT_CHANGED, updateRecentButton);
+    recentButton.on('click', async () => {
+        if (is_send_press || is_group_generating) {
+            toastr.info(t\`Please stop the message generation first.\`);
+            return;
+        }
+        recentButton.prop('disabled', true);
+        try {
+            if (!await closeCurrentChat()) return;
+            const panel = document.querySelector('#chat .welcomePanel');
+            if (!panel) throw new Error('最近聊天列表未能打开');
+            panel.classList.remove('recentHidden');
+            const more = panel.querySelector('button.showMoreChats:not(.rotated)');
+            if (more) more.click();
+            panel.querySelector('.recentChatList').scrollIntoView({ block: 'start' });
+        } catch (error) {
+            console.error('无法返回最近聊天', error);
+            toastr.error(error.message);
+        } finally {
+            recentButton.prop('disabled', false);
+        }
+    });`;
+ const newline = source.includes('\r\n') ? '\r\n' : '\n';
+ const patched = "import { closeCurrentChat } from '../script.js';" + newline
+     + source.replace(init, () => init + button.replaceAll('\n', newline));
+ await createRequire(file)('write-file-atomic')(file, patched, 'utf8');
+}
+
 export async function patchRuntime(root,assetRoot){
  await patchMedia(root,assetRoot);
+ await patchWorldEditorPicker(root);
+ await patchRecentChatsButton(root);
  await applyAndroidCharacterListCache(root,assetRoot);
  await startupTiming(root,assetRoot);
  await enforceBackupRetention(root);
+ await applyAndroidChatPatch(root);
  await enforceTtsRetention(root, assetRoot, 7);
  if(path.resolve(root)!==path.resolve(assetRoot))for(const name of ['android-git.mjs','android-routes.mjs','android-downloads.js','android-probe.html'])await fs.copyFile(path.join(assetRoot,name),path.join(root,name));
  const extensions=path.join(root,'src/endpoints/extensions.js');let text=await fs.readFile(extensions,'utf8');
