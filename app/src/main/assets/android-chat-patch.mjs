@@ -3,7 +3,7 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 
-const targets = ['public/script.js', 'public/scripts/openai.js', 'src/endpoints/backends/chat-completions.js', 'src/util.js'];
+const targets = ['public/script.js', 'public/scripts/openai.js', 'src/endpoints/backends/chat-completions.js', 'src/util.js', 'src/prompt-converters.js'];
 const normalize = text => text.replace(/\r+\n/g, '\n');
 const digest = text => createHash('sha256').update(text).digest('hex');
 

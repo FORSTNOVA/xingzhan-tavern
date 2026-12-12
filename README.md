@@ -1,22 +1,31 @@
 # 星栈酒馆（Xingzhan Tavern）
 
-星栈酒馆将 SillyTavern 前后端、Node 移动运行时与 Android WebView 装在同一个应用中。打开应用即可在本机运行酒馆，无需 Termux 或另装浏览器。项目还包含独立的「星栈合成」扩展，用于角色配音与图片生成。
+星栈酒馆将 SillyTavern 前后端、Node 移动运行时与 Android WebView 装在同一个应用中。打开应用即可在本机运行酒馆。当前正式版为 **v0.3.1 无插件版**。
 
-## v0.3.0 无插件正式版
+## 下载与升级
 
-[下载 Android APK](https://github.com/FORSTNOVA/xingzhan-tavern/releases/download/v0.3.0/xingzhan-tavern-v0.3.0.apk) · [发布说明与 SHA-256 校验文件](https://github.com/FORSTNOVA/xingzhan-tavern/releases/tag/v0.3.0)
+**[下载星栈酒馆 v0.3.1 无插件 APK](https://github.com/FORSTNOVA/xingzhan-tavern/releases/download/v0.3.1/xingzhan-tavern-v0.3.1.apk)** · [发布说明](https://github.com/FORSTNOVA/xingzhan-tavern/releases/tag/v0.3.1) · [SHA-256 校验文件](https://github.com/FORSTNOVA/xingzhan-tavern/releases/download/v0.3.1/xingzhan-tavern-v0.3.1.sha256)
 
-适用于 Android 8.0 及以上的 arm64-v8a 设备。聊天输入框左侧的时钟可以切换到其他角色或群组的最近聊天。「世界书 → 选择以编辑」支持按书名搜索当前用户已导入的全部世界书。这一版还改进了长回复排版、聊天保存和意外断流后保留部分回复的行为。
+适用于 Android 8.0（API 26）及以上的 arm64-v8a 设备。版本代码为 8，包名为 `cn.jiuguan.probe`，签名与 v0.3.0 相同，可直接覆盖安装。
 
-包名为 `cn.jiuguan.probe`，版本代码为 `7`，沿用前版签名。从带星栈合成的旧版本覆盖安装时，会移除该扩展及其设置，请先备份需要保留的数据。构建步骤见[无插件版说明](SLIM-BUILD.md)。
+从带「星栈合成」的旧版升级时，会移除该扩展及其设置，请先备份需要保留的数据。
 
-## v0.2-probe 历史版本
+## v0.3.1 的变化
 
-旧版主程序：[v0.2-probe](https://github.com/FORSTNOVA/xingzhan-tavern/releases/tag/v0.2-probe) · [下载 Android APK](https://github.com/FORSTNOVA/xingzhan-tavern/releases/download/v0.2-probe/xingzhan-tavern-v0.2-probe.apk)。以下说明记录该版本的功能。安装包仅支持 **arm64-v8a**，最低系统版本为 **Android 8.0（API 26）**。安装后首次启动需等待内嵌资源解压及本地服务就绪。
+- **Gemini 4 预设**　打开「API 连接 → 聊天补全 → Google Vertex AI」，即可选择 Hydrogen（`gemini-4-hydrogen`）、Neon（`gemini-4-neon`）或 Carbon（`gemini-4-carbon`）。
+- **自定义模型 ID**　点击模型列表下方的「自定义模型 ID」，输入 ID 后点「使用此模型」。当前选择会随连接设置保存，也能通过绑定连接的预设恢复。
+- **推理档位与区域提示**　酒馆会按模型支持的档位发送推理参数。直连 Gemini 4 时，请将区域设为 `global`、`us` 或 `eu`。切换模型会保留原有区域设置。
 
-主 APK SHA-256：`fc989c961b7653b53b14d18f81a415fe3293759fb1c7197d636288f4bcc9a3e5`。当前仍是 probe 测试版，为支持覆盖安装，使用与 v0.1-probe 相同的 Android 调试签名。
+## 聊天与世界书
 
-可选的 [Sherpa 多音色系统 TTS 引擎 APK](https://github.com/FORSTNOVA/xingzhan-tavern/releases/download/v0.1-probe/sherpa-onnx-tts-engine-vits-zh-aishell3-multi-voice.apk) 是另一个应用，只在需要该离线语音引擎时安装；其源码位于 [xingzhan-tts-engine](https://github.com/FORSTNOVA/xingzhan-tts-engine)。安装后在 Android「文字转语音」设置中选用，再回酒馆检测音色。
+- **最近的聊天**　点输入框左侧的时钟，即可从最近记录切换到其他角色或群组的会话。
+- **世界书检索**　在「世界书 → 选择以编辑」输入部分书名，可搜索当前用户已导入的全部世界书。
+- **聊天保存与流式回复**　长回复减少重复排版，意外断流时提示并保存已收到的内容。
+
+从源码构建此版本，请使用 [v0.3.1 标签下的源码](https://github.com/FORSTNOVA/xingzhan-tavern/tree/v0.3.1)，并参阅[无插件版构建说明](https://github.com/FORSTNOVA/xingzhan-tavern/blob/v0.3.1/SLIM-BUILD.md)。
+
+<details>
+<summary>v0.2-probe 历史版本：星栈合成、使用说明和验证记录</summary>
 
 ## 本版变化
 
@@ -64,6 +73,8 @@
 - [后台行为](BACKGROUND-ALLOWED-VALIDATION.md)、[聊天界面](CHAT-UI-VALIDATION.md)、[TavernMark](BENCHMARK-VALIDATION.md)：按文档所列日期与条件完成的验证。
 
 托管 NPU 路径目前仅在 OnePlus 13T、SM8750 / HTP V79 与 AnythingV5 QNN SD 1.5 模型上完成导入、启动、取消、模型切换及方形/部分非方形出图验证；其他设备与模型不能据此视为已验证。长时间本地生图的热表现、不同厂商后台限制与跨版本数据迁移仍需继续测试。
+
+</details>
 
 ## 上游与许可
 

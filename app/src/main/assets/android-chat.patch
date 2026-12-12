@@ -651,7 +651,7 @@ index 42ac9f1bb60fac6fdb1bf695ce5d6e348b5f10a6bf7bb26f89246d287f09df68..b0514850
                      'messageChunk': { value: messageChunk },
                      'fromStream': { value: true },
 diff --git a/public/scripts/openai.js b/public/scripts/openai.js
-index 0b77c30282825540265d5a09e681e5ccacf6760b05111ec880ffe237a9250604..e7da14066ed0b62b30e3c85a70b5243321db39d019081cd9457466dcd7db3e45
+index 0b77c30282825540265d5a09e681e5ccacf6760b05111ec880ffe237a9250604..18395bf2022492a804d33e02e23a3e33f69709f195b1111fd77a013dda5a3df9
 --- a/public/scripts/openai.js
 +++ b/public/scripts/openai.js
 @@ -1646,35 +1646,24 @@
@@ -810,8 +810,232 @@ index 0b77c30282825540265d5a09e681e5ccacf6760b05111ec880ffe237a9250604..e7da1406
              }
          };
      } else {
+@@ -4312,6 +4328,45 @@
+     }
+ }
+ 
++// A saved connection may reference a model outside the bundled list.
++function registerVertexModel(id) {
++    const select = document.getElementById('model_vertexai_select');
++    if (!Array.from(select.options).some(option => option.value === id)) {
++        select.add(new Option(id, id));
++    }
++}
++
++function initVertexModels() {
++    const select = document.getElementById('model_vertexai_select');
++    const group = document.createElement('optgroup');
++    group.label = 'Gemini 4';
++    for (const id of ['gemini-4-hydrogen', 'gemini-4-neon', 'gemini-4-carbon']) {
++        if (!Array.from(select.options).some(option => option.value === id)) {
++            group.append(new Option(id, id));
++        }
++    }
++    select.prepend(group);
++    $('<small id="vertexai_region_hint">Gemini 4 支持 global、us 和 eu 区域。请核对上方的区域设置。</small>')
++        .hide().insertAfter(select);
++    $('<button type="button" id="vertexai_custom_model" class="menu_button menu_button_icon">自定义模型 ID</button>')
++        .insertAfter(select).on('click', async () => {
++            const input = await Popup.show.input('自定义 Vertex AI 模型 ID', '只填写模型 ID，例如 gemini-4-neon。', select.value, {
++                okButton: '使用此模型',
++                cancelButton: '取消',
++                onClosing: popup => {
++                    if (popup.result !== POPUP_RESULT.AFFIRMATIVE) return true;
++                    if (/^[a-zA-Z0-9][a-zA-Z0-9_.@-]*$/.test(popup.mainInput.value.trim())) return true;
++                    toastr.error('请输入有效的模型 ID，可使用字母、数字、点、下划线、@ 和连字符。');
++                    return false;
++                },
++            });
++            if (input === null) return;
++            const id = input.trim();
++            registerVertexModel(id);
++            $(select).val(id).trigger('change');
++        });
++}
++
+ /**
+  * Load OpenAI settings from backend data
+  * @param {any} data Settings data from backend
+@@ -4351,6 +4406,7 @@
+             if ($element.is('input[type="checkbox"]')) {
+                 $element.prop('checked', oai_settings[key]);
+             } else if ($element.is('select')) {
++                if (key === 'vertexai_model') registerVertexModel(oai_settings[key]);
+                 $element.val(oai_settings[key]);
+                 $element.find(`option[value="${CSS.escape(oai_settings[key])}"]`).prop('selected', true);
+             } else {
+@@ -5058,6 +5114,7 @@
+                 if (isCheckbox) {
+                     updateCheckbox(selector, preset[key]);
+                 } else {
++                    if (setting === 'vertexai_model') registerVertexModel(preset[key]);
+                     updateInput(selector, preset[key]);
+                 }
+                 oai_settings[setting] = preset[key];
+@@ -5141,6 +5198,7 @@
+ 
+     /** @type {[RegExp, number][]} */
+     const contextMap = [
++        [/^gemini-4-(hydrogen|neon|carbon)$/, max_1mil],
+         [/gemini-2\.5-flash-image/, max_32k],
+         [/gemini-3\.1-flash-image/, max_128k],
+         [/gemini-3-pro-image/, max_64k],
+@@ -5526,6 +5584,7 @@
+     if ($(this).is('#model_vertexai_select')) {
+         console.log('Vertex AI model changed to', value);
+         oai_settings.vertexai_model = value;
++        $('#vertexai_region_hint').toggle(/^gemini-4-(hydrogen|neon|carbon)$/.test(value));
+     }
+ 
+     if ($(this).is('#model_mistralai_select')) {
+@@ -6261,6 +6320,7 @@
+         'gemini-2.0',
+         'gemini-2.5',
+         'gemini-3',
++        'gemini-4-',
+         'gemini-exp-1206',
+         'learnlm',
+         'gemini-robotics',
+@@ -6378,6 +6438,7 @@
+         'gemini-2.5',
+         'gemini-exp-1206',
+         'gemini-3',
++        'gemini-4-',
+         'gemma-4',
+         // Z.AI (GLM)
+         'glm-4.5v',
+@@ -6416,6 +6477,7 @@
+         'gemini-2.0',
+         'gemini-2.5',
+         'gemini-3',
++        'gemini-4-',
+         'gemini-exp-1206',
+         'gpt-4o-audio',
+         'gpt-4o-realtime',
+@@ -7320,6 +7382,7 @@
+     $('#model_openai_select').on('change', onModelChange);
+     $('#model_claude_select').on('change', onModelChange);
+     $('#model_google_select').on('change', onModelChange);
++    initVertexModels();
+     $('#model_vertexai_select').on('change', onModelChange);
+     $('#vertexai_auth_mode').on('change', onVertexAIAuthModeChange);
+     $('#vertexai_region').on('input', function () {
+diff --git a/public/scripts/openai.js b/public/scripts/openai.js
+index e7da14066ed0b62b30e3c85a70b5243321db39d019081cd9457466dcd7db3e45..18395bf2022492a804d33e02e23a3e33f69709f195b1111fd77a013dda5a3df9
+--- a/public/scripts/openai.js
++++ b/public/scripts/openai.js
+@@ -4328,6 +4328,45 @@
+     }
+ }
+ 
++// A saved connection may reference a model outside the bundled list.
++function registerVertexModel(id) {
++    const select = document.getElementById('model_vertexai_select');
++    if (!Array.from(select.options).some(option => option.value === id)) {
++        select.add(new Option(id, id));
++    }
++}
++
++function initVertexModels() {
++    const select = document.getElementById('model_vertexai_select');
++    const group = document.createElement('optgroup');
++    group.label = 'Gemini 4';
++    for (const id of ['gemini-4-hydrogen', 'gemini-4-neon', 'gemini-4-carbon']) {
++        if (!Array.from(select.options).some(option => option.value === id)) {
++            group.append(new Option(id, id));
++        }
++    }
++    select.prepend(group);
++    $('<small id="vertexai_region_hint">Gemini 4 支持 global、us 和 eu 区域。请核对上方的区域设置。</small>')
++        .hide().insertAfter(select);
++    $('<button type="button" id="vertexai_custom_model" class="menu_button menu_button_icon">自定义模型 ID</button>')
++        .insertAfter(select).on('click', async () => {
++            const input = await Popup.show.input('自定义 Vertex AI 模型 ID', '只填写模型 ID，例如 gemini-4-neon。', select.value, {
++                okButton: '使用此模型',
++                cancelButton: '取消',
++                onClosing: popup => {
++                    if (popup.result !== POPUP_RESULT.AFFIRMATIVE) return true;
++                    if (/^[a-zA-Z0-9][a-zA-Z0-9_.@-]*$/.test(popup.mainInput.value.trim())) return true;
++                    toastr.error('请输入有效的模型 ID，可使用字母、数字、点、下划线、@ 和连字符。');
++                    return false;
++                },
++            });
++            if (input === null) return;
++            const id = input.trim();
++            registerVertexModel(id);
++            $(select).val(id).trigger('change');
++        });
++}
++
+ /**
+  * Load OpenAI settings from backend data
+  * @param {any} data Settings data from backend
+@@ -4367,6 +4406,7 @@
+             if ($element.is('input[type="checkbox"]')) {
+                 $element.prop('checked', oai_settings[key]);
+             } else if ($element.is('select')) {
++                if (key === 'vertexai_model') registerVertexModel(oai_settings[key]);
+                 $element.val(oai_settings[key]);
+                 $element.find(`option[value="${CSS.escape(oai_settings[key])}"]`).prop('selected', true);
+             } else {
+@@ -5074,6 +5114,7 @@
+                 if (isCheckbox) {
+                     updateCheckbox(selector, preset[key]);
+                 } else {
++                    if (setting === 'vertexai_model') registerVertexModel(preset[key]);
+                     updateInput(selector, preset[key]);
+                 }
+                 oai_settings[setting] = preset[key];
+@@ -5157,6 +5198,7 @@
+ 
+     /** @type {[RegExp, number][]} */
+     const contextMap = [
++        [/^gemini-4-(hydrogen|neon|carbon)$/, max_1mil],
+         [/gemini-2\.5-flash-image/, max_32k],
+         [/gemini-3\.1-flash-image/, max_128k],
+         [/gemini-3-pro-image/, max_64k],
+@@ -5542,6 +5584,7 @@
+     if ($(this).is('#model_vertexai_select')) {
+         console.log('Vertex AI model changed to', value);
+         oai_settings.vertexai_model = value;
++        $('#vertexai_region_hint').toggle(/^gemini-4-(hydrogen|neon|carbon)$/.test(value));
+     }
+ 
+     if ($(this).is('#model_mistralai_select')) {
+@@ -6277,6 +6320,7 @@
+         'gemini-2.0',
+         'gemini-2.5',
+         'gemini-3',
++        'gemini-4-',
+         'gemini-exp-1206',
+         'learnlm',
+         'gemini-robotics',
+@@ -6394,6 +6438,7 @@
+         'gemini-2.5',
+         'gemini-exp-1206',
+         'gemini-3',
++        'gemini-4-',
+         'gemma-4',
+         // Z.AI (GLM)
+         'glm-4.5v',
+@@ -6432,6 +6477,7 @@
+         'gemini-2.0',
+         'gemini-2.5',
+         'gemini-3',
++        'gemini-4-',
+         'gemini-exp-1206',
+         'gpt-4o-audio',
+         'gpt-4o-realtime',
+@@ -7336,6 +7382,7 @@
+     $('#model_openai_select').on('change', onModelChange);
+     $('#model_claude_select').on('change', onModelChange);
+     $('#model_google_select').on('change', onModelChange);
++    initVertexModels();
+     $('#model_vertexai_select').on('change', onModelChange);
+     $('#vertexai_auth_mode').on('change', onVertexAIAuthModeChange);
+     $('#vertexai_region').on('input', function () {
 diff --git a/src/endpoints/backends/chat-completions.js b/src/endpoints/backends/chat-completions.js
-index 53f429859efcfb29dd8becfebf7ff0ae49256ea795a0c81c320930fab5a407e7..7ae606e04258db88806cf322b59cb331b838bb0a27137613a35d036c0925c6da
+index 53f429859efcfb29dd8becfebf7ff0ae49256ea795a0c81c320930fab5a407e7..190d5c8315dab594ebd2ab7d0bd484f5b1b7930f050fbf258acadf93fbbc69b5
 --- a/src/endpoints/backends/chat-completions.js
 +++ b/src/endpoints/backends/chat-completions.js
 @@ -238,11 +238,7 @@
@@ -836,7 +1060,45 @@ index 53f429859efcfb29dd8becfebf7ff0ae49256ea795a0c81c320930fab5a407e7..7ae606e0
              body: JSON.stringify(requestBody),
              headers: {
                  'Content-Type': 'application/json',
-@@ -670,11 +666,7 @@
+@@ -461,6 +457,9 @@
+     let authType;
+ 
+     if (useVertexAi) {
++        if (typeof request.body.model !== 'string' || !/^[a-zA-Z0-9][a-zA-Z0-9_.@-]*$/.test(request.body.model)) {
++            return response.status(400).send({ error: true, message: 'Invalid Vertex AI model ID' });
++        }
+         apiUrl = new URL(request.body.reverse_proxy || API_VERTEX_AI);
+ 
+         try {
+@@ -489,7 +488,7 @@
+     const stream = Boolean(request.body.stream);
+     const enableWebSearch = Boolean(request.body.enable_web_search);
+     const requestImages = Boolean(request.body.request_images);
+-    const reasoningEffort = String(request.body.reasoning_effort);
++    const reasoningEffort = request.body.reasoning_effort;
+     const includeReasoning = Boolean(request.body.include_reasoning);
+     const aspectRatio = String(request.body.request_image_aspect_ratio);
+     const imageSize = String(request.body.request_image_resolution);
+@@ -526,7 +525,8 @@
+         const isThinkingConfigModel = m => (/^gemini-2.5-(flash|pro)/.test(m) && !/-image(-preview)?$/.test(m)) || (/^gemini-3[.\d]*-(flash|pro)/.test(m));
+         const isImageSizeModel = m => /^gemini-3/.test(m);
+         // https://ai.google.dev/gemini-api/docs/latest-model#api-changes-and-parameter-updates
+-        const noSamplingModel = /gemini-3\.[67]-flash|gemini-3\.5-flash-lite/.test(model);
++        const isGemini4 = /^gemini-4-(hydrogen|neon|carbon)$/.test(model);
++        const noSamplingModel = isGemini4 || /gemini-3\.[67]-flash|gemini-3\.5-flash-lite/.test(model);
+ 
+         const noSearchModels = [
+             'gemini-2.0-flash-lite',
+@@ -600,7 +600,7 @@
+             }
+         }
+ 
+-        if (isThinkingConfigModel(model)) {
++        if (isGemini4 || isThinkingConfigModel(model)) {
+             const thinkingConfig = { includeThoughts: includeReasoning };
+ 
+             const thinkingBudget = calculateGoogleBudgetTokens(generationConfig.maxOutputTokens, reasoningEffort, model);
+@@ -670,11 +670,7 @@
      console.debug(`${apiName} request:`, body);
  
      try {
@@ -849,7 +1111,7 @@ index 53f429859efcfb29dd8becfebf7ff0ae49256ea795a0c81c320930fab5a407e7..7ae606e0
  
          const apiVersion = getConfigValue('gemini.apiVersion', 'v1beta');
          const responseType = (stream ? 'streamGenerateContent' : 'generateContent');
-@@ -734,7 +726,7 @@
+@@ -734,7 +730,7 @@
              body: JSON.stringify(body),
              method: 'POST',
              headers: headers,
@@ -858,7 +1120,7 @@ index 53f429859efcfb29dd8becfebf7ff0ae49256ea795a0c81c320930fab5a407e7..7ae606e0
          });
  
          if (stream) {
-@@ -807,11 +799,7 @@
+@@ -807,11 +803,7 @@
      }
  
      const bodyParams = {};
@@ -871,7 +1133,7 @@ index 53f429859efcfb29dd8becfebf7ff0ae49256ea795a0c81c320930fab5a407e7..7ae606e0
      // Hack to support JSON schema
      if (request.body.json_schema) {
          bodyParams.response_format = {
-@@ -843,7 +831,7 @@
+@@ -843,7 +835,7 @@
              Authorization: `Bearer ${apiKey}`,
          },
          body: JSON.stringify(body),
@@ -880,7 +1142,7 @@ index 53f429859efcfb29dd8becfebf7ff0ae49256ea795a0c81c320930fab5a407e7..7ae606e0
      };
  
      console.debug('AI21 request:', body);
-@@ -889,11 +877,7 @@
+@@ -889,11 +881,7 @@
  
      try {
          const messages = convertMistralMessages(request.body.messages, getPromptNames(request));
@@ -893,7 +1155,7 @@ index 53f429859efcfb29dd8becfebf7ff0ae49256ea795a0c81c320930fab5a407e7..7ae606e0
  
          const requestBody = {
              'model': request.body.model,
-@@ -933,7 +917,7 @@
+@@ -933,7 +921,7 @@
                  'Authorization': 'Bearer ' + apiKey,
              },
              body: JSON.stringify(requestBody),
@@ -902,7 +1164,7 @@ index 53f429859efcfb29dd8becfebf7ff0ae49256ea795a0c81c320930fab5a407e7..7ae606e0
              timeout: 0,
          };
  
-@@ -970,11 +954,7 @@
+@@ -970,11 +958,7 @@
   */
  async function sendCohereRequest(request, response) {
      const apiKey = readSecret(request.user.directories, SECRET_KEYS.COHERE, request.body.secret_id);
@@ -915,7 +1177,7 @@ index 53f429859efcfb29dd8becfebf7ff0ae49256ea795a0c81c320930fab5a407e7..7ae606e0
  
      if (!apiKey) {
          console.warn('Cohere API key is missing.');
-@@ -1032,7 +1012,7 @@
+@@ -1032,7 +1016,7 @@
                  'Authorization': 'Bearer ' + apiKey,
              },
              body: JSON.stringify(requestBody),
@@ -924,7 +1186,7 @@ index 53f429859efcfb29dd8becfebf7ff0ae49256ea795a0c81c320930fab5a407e7..7ae606e0
              timeout: 0,
          };
  
-@@ -1077,11 +1057,7 @@
+@@ -1077,11 +1061,7 @@
          return response.status(400).send({ error: true });
      }
  
@@ -937,7 +1199,7 @@ index 53f429859efcfb29dd8becfebf7ff0ae49256ea795a0c81c320930fab5a407e7..7ae606e0
  
      try {
          let bodyParams = {};
-@@ -1145,7 +1121,7 @@
+@@ -1145,7 +1125,7 @@
                  'Authorization': 'Bearer ' + apiKey,
              },
              body: JSON.stringify(requestBody),
@@ -946,7 +1208,7 @@ index 53f429859efcfb29dd8becfebf7ff0ae49256ea795a0c81c320930fab5a407e7..7ae606e0
          };
  
          console.debug('DeepSeek request:', requestBody);
-@@ -1189,11 +1165,7 @@
+@@ -1189,11 +1169,7 @@
          return response.status(400).send({ error: true });
      }
  
@@ -959,7 +1221,7 @@ index 53f429859efcfb29dd8becfebf7ff0ae49256ea795a0c81c320930fab5a407e7..7ae606e0
  
      try {
          let bodyParams = {};
-@@ -1251,7 +1223,7 @@
+@@ -1251,7 +1227,7 @@
                  'Authorization': 'Bearer ' + apiKey,
              },
              body: JSON.stringify(requestBody),
@@ -968,7 +1230,7 @@ index 53f429859efcfb29dd8becfebf7ff0ae49256ea795a0c81c320930fab5a407e7..7ae606e0
          };
  
          console.debug('xAI request:', requestBody);
-@@ -1295,11 +1267,7 @@
+@@ -1295,11 +1271,7 @@
          return response.status(400).send({ error: true });
      }
  
@@ -981,7 +1243,7 @@ index 53f429859efcfb29dd8becfebf7ff0ae49256ea795a0c81c320930fab5a407e7..7ae606e0
  
      try {
          let bodyParams = {};
-@@ -1356,7 +1324,7 @@
+@@ -1356,7 +1328,7 @@
                  ...AIMLAPI_HEADERS,
              },
              body: JSON.stringify(requestBody),
@@ -990,7 +1252,7 @@ index 53f429859efcfb29dd8becfebf7ff0ae49256ea795a0c81c320930fab5a407e7..7ae606e0
          };
  
          console.debug('AI/ML API request:', requestBody);
-@@ -1400,11 +1368,7 @@
+@@ -1400,11 +1372,7 @@
          return response.status(400).send({ error: true });
      }
  
@@ -1003,7 +1265,7 @@ index 53f429859efcfb29dd8becfebf7ff0ae49256ea795a0c81c320930fab5a407e7..7ae606e0
  
      try {
          let bodyParams = {};
-@@ -1468,7 +1432,7 @@
+@@ -1468,7 +1436,7 @@
                  'Authorization': 'Bearer ' + apiKey,
              },
              body: JSON.stringify(requestBody),
@@ -1012,7 +1274,7 @@ index 53f429859efcfb29dd8becfebf7ff0ae49256ea795a0c81c320930fab5a407e7..7ae606e0
          };
  
          console.debug('Electron Hub request:', requestBody);
-@@ -1512,11 +1476,7 @@
+@@ -1512,11 +1480,7 @@
          return response.status(400).send({ error: true });
      }
  
@@ -1025,7 +1287,7 @@ index 53f429859efcfb29dd8becfebf7ff0ae49256ea795a0c81c320930fab5a407e7..7ae606e0
  
      try {
          let bodyParams = {};
-@@ -1569,7 +1529,7 @@
+@@ -1569,7 +1533,7 @@
                  'Authorization': 'Bearer ' + apiKey,
              },
              body: JSON.stringify(requestBody),
@@ -1034,7 +1296,7 @@ index 53f429859efcfb29dd8becfebf7ff0ae49256ea795a0c81c320930fab5a407e7..7ae606e0
          };
  
          console.debug('Chutes request:', requestBody);
-@@ -1614,11 +1574,7 @@
+@@ -1614,11 +1578,7 @@
          return response.status(400).send({ error: true });
      }
  
@@ -1047,7 +1309,7 @@ index 53f429859efcfb29dd8becfebf7ff0ae49256ea795a0c81c320930fab5a407e7..7ae606e0
  
      try {
          // MiniMax does not allow consecutive messages with the same role.
-@@ -1650,7 +1606,7 @@
+@@ -1650,7 +1610,7 @@
                  'Authorization': 'Bearer ' + apiKey,
              },
              body: JSON.stringify(requestBody),
@@ -1056,7 +1318,7 @@ index 53f429859efcfb29dd8becfebf7ff0ae49256ea795a0c81c320930fab5a407e7..7ae606e0
          };
  
          console.debug('MiniMax request:', requestBody);
-@@ -1732,9 +1688,7 @@
+@@ -1732,9 +1692,7 @@
          ? OPENAI_FIXED_REASONING_EFFORT[request.body.model] ?? OPENAI_REASONING_EFFORT_MAP[request.body.reasoning_effort] ?? request.body.reasoning_effort
          : undefined;
  
@@ -1067,7 +1329,7 @@ index 53f429859efcfb29dd8becfebf7ff0ae49256ea795a0c81c320930fab5a407e7..7ae606e0
  
      const config = {
          method: 'POST',
-@@ -1743,7 +1697,7 @@
+@@ -1743,7 +1701,7 @@
              'api-key': apiKey,
          },
          body: JSON.stringify(apiRequestBody),
@@ -1076,7 +1338,7 @@ index 53f429859efcfb29dd8becfebf7ff0ae49256ea795a0c81c320930fab5a407e7..7ae606e0
      };
  
      console.info(`Sending request to Azure OpenAI: ${endpointUrl}`);
-@@ -1771,6 +1725,19 @@
+@@ -1771,6 +1729,19 @@
              : (error.message || 'An unknown network error occurred.');
          return response.status(500).send({ error: { message, ...error } });
      }
@@ -1096,7 +1358,7 @@ index 53f429859efcfb29dd8becfebf7ff0ae49256ea795a0c81c320930fab5a407e7..7ae606e0
  }
  
  export const router = express.Router();
-@@ -2240,6 +2207,11 @@
+@@ -2240,6 +2211,11 @@
  });
  
  router.post('/generate', async function (request, response) {
@@ -1108,7 +1370,7 @@ index 53f429859efcfb29dd8becfebf7ff0ae49256ea795a0c81c320930fab5a407e7..7ae606e0
      try {
          if (!request.body) return response.status(400).send({ error: true });
  
-@@ -2627,11 +2599,7 @@
+@@ -2627,11 +2603,7 @@
              `${apiUrl}/completions` :
              `${apiUrl}/chat/completions`;
  
@@ -1121,7 +1383,7 @@ index 53f429859efcfb29dd8becfebf7ff0ae49256ea795a0c81c320930fab5a407e7..7ae606e0
  
          if (!isTextCompletion && Array.isArray(request.body.tools) && request.body.tools.length > 0) {
              bodyParams['tools'] = request.body.tools;
-@@ -2681,12 +2649,18 @@
+@@ -2681,12 +2653,18 @@
                  ...headers,
              },
              body: JSON.stringify(requestBody),
@@ -1141,6 +1403,48 @@ index 53f429859efcfb29dd8becfebf7ff0ae49256ea795a0c81c320930fab5a407e7..7ae606e0
  
          if (request.body.stream) {
              console.info('Streaming request in progress');
+diff --git a/src/endpoints/backends/chat-completions.js b/src/endpoints/backends/chat-completions.js
+index 7ae606e04258db88806cf322b59cb331b838bb0a27137613a35d036c0925c6da..190d5c8315dab594ebd2ab7d0bd484f5b1b7930f050fbf258acadf93fbbc69b5
+--- a/src/endpoints/backends/chat-completions.js
++++ b/src/endpoints/backends/chat-completions.js
+@@ -457,6 +457,9 @@
+     let authType;
+ 
+     if (useVertexAi) {
++        if (typeof request.body.model !== 'string' || !/^[a-zA-Z0-9][a-zA-Z0-9_.@-]*$/.test(request.body.model)) {
++            return response.status(400).send({ error: true, message: 'Invalid Vertex AI model ID' });
++        }
+         apiUrl = new URL(request.body.reverse_proxy || API_VERTEX_AI);
+ 
+         try {
+@@ -485,7 +488,7 @@
+     const stream = Boolean(request.body.stream);
+     const enableWebSearch = Boolean(request.body.enable_web_search);
+     const requestImages = Boolean(request.body.request_images);
+-    const reasoningEffort = String(request.body.reasoning_effort);
++    const reasoningEffort = request.body.reasoning_effort;
+     const includeReasoning = Boolean(request.body.include_reasoning);
+     const aspectRatio = String(request.body.request_image_aspect_ratio);
+     const imageSize = String(request.body.request_image_resolution);
+@@ -522,7 +525,8 @@
+         const isThinkingConfigModel = m => (/^gemini-2.5-(flash|pro)/.test(m) && !/-image(-preview)?$/.test(m)) || (/^gemini-3[.\d]*-(flash|pro)/.test(m));
+         const isImageSizeModel = m => /^gemini-3/.test(m);
+         // https://ai.google.dev/gemini-api/docs/latest-model#api-changes-and-parameter-updates
+-        const noSamplingModel = /gemini-3\.[67]-flash|gemini-3\.5-flash-lite/.test(model);
++        const isGemini4 = /^gemini-4-(hydrogen|neon|carbon)$/.test(model);
++        const noSamplingModel = isGemini4 || /gemini-3\.[67]-flash|gemini-3\.5-flash-lite/.test(model);
+ 
+         const noSearchModels = [
+             'gemini-2.0-flash-lite',
+@@ -596,7 +600,7 @@
+             }
+         }
+ 
+-        if (isThinkingConfigModel(model)) {
++        if (isGemini4 || isThinkingConfigModel(model)) {
+             const thinkingConfig = { includeThoughts: includeReasoning };
+ 
+             const thinkingBudget = calculateGoogleBudgetTokens(generationConfig.maxOutputTokens, reasoningEffort, model);
 diff --git a/src/util.js b/src/util.js
 index caf7ccf13d1d0ebbef0e2f1e2780a458ded64706de93d989dd1256889c43791b..c956c46caa02b459be120a73209dcb220341d0590c38e1b1a91f6c47ab3bd553
 --- a/src/util.js
@@ -1187,3 +1491,51 @@ index caf7ccf13d1d0ebbef0e2f1e2780a458ded64706de93d989dd1256889c43791b..c956c46c
      }
  }
  
+diff --git a/src/prompt-converters.js b/src/prompt-converters.js
+index eadc6ccd7961273c887c0986c2ed1ffe61e2e7da03f83afeb8ba4dc5a5041a13..eb6be202eb0174018ffa652b4b086c1cde464c363c65fd23ad0b6703c68583f5
+--- a/src/prompt-converters.js
++++ b/src/prompt-converters.js
+@@ -454,7 +454,7 @@
+     const toolNameMap = {};
+ 
+     // https://ai.google.dev/gemini-api/docs/latest-model#prefilled-model-turn-validation
+-    const noPrefillModel = /gemini-3\.[67]-flash|gemini-3\.5-flash-lite/.test(model);
++    const noPrefillModel = /gemini-3\.[67]-flash|gemini-3\.5-flash-lite|^gemini-4-(hydrogen|neon|carbon)$/.test(model);
+ 
+     const contents = [];
+     messages.forEach((message, index) => {
+@@ -574,7 +574,7 @@
+ 
+         // https://ai.google.dev/gemini-api/docs/gemini-3#migrating_from_other_models
+         // Inject stored thought signatures, or fall back to bypass magic for Gemini 3
+-        if (/gemini-3/.test(model) || /gemini-2\.5/.test(model)) {
++        if (/gemini-3|^gemini-4-(hydrogen|neon|carbon)$/.test(model) || /gemini-2\.5/.test(model)) {
+             const skipSignatureMagic = 'skip_thought_signature_validator';
+             const textSignature = message.signature;
+ 
+@@ -1302,6 +1302,25 @@
+         return null;
+     }
+ 
++    if (/^gemini-4-(hydrogen|neon|carbon)$/.test(model)) {
++        switch (reasoningEffort) {
++            case undefined:
++            case REASONING_EFFORT.auto:
++                return null; // Let Gemini choose the thinking level.
++            case REASONING_EFFORT.min:
++            case REASONING_EFFORT.low:
++                return 'LOW';
++            case REASONING_EFFORT.medium:
++                return 'MEDIUM';
++            case REASONING_EFFORT.high:
++                return 'HIGH';
++            case REASONING_EFFORT.max:
++                return model === 'gemini-4-carbon' ? 'HIGH' : 'XHIGH';
++            default:
++                throw new RangeError('Invalid Gemini 4 reasoning effort: ' + reasoningEffort);
++        }
++    }
++
+     if (/gemini-3[.\d]*-pro/.test(model)) {
+         return getGemini3ProBudget();
+     }
