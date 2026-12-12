@@ -1,22 +1,28 @@
 # 星栈酒馆（Xingzhan Tavern）
 
-星栈酒馆将 SillyTavern 前后端、Node 移动运行时与 Android WebView 装在同一个应用中。打开应用即可在本机运行酒馆。当前正式版为 **v0.3.0 无插件版**。
+星栈酒馆将 SillyTavern 前后端、Node 移动运行时与 Android WebView 装在同一个应用中。打开应用即可在本机运行酒馆。当前正式版为 **v0.3.1 无插件版**。
 
 ## 下载与升级
 
-**[下载星栈酒馆 v0.3.0 无插件 APK](https://github.com/FORSTNOVA/xingzhan-tavern/releases/download/v0.3.0/xingzhan-tavern-v0.3.0.apk)** · [发布说明](https://github.com/FORSTNOVA/xingzhan-tavern/releases/tag/v0.3.0) · [SHA-256 校验文件](https://github.com/FORSTNOVA/xingzhan-tavern/releases/download/v0.3.0/xingzhan-tavern-v0.3.0.sha256)
+**[下载星栈酒馆 v0.3.1 无插件 APK](https://github.com/FORSTNOVA/xingzhan-tavern/releases/download/v0.3.1/xingzhan-tavern-v0.3.1.apk)** · [发布说明](https://github.com/FORSTNOVA/xingzhan-tavern/releases/tag/v0.3.1) · [SHA-256 校验文件](https://github.com/FORSTNOVA/xingzhan-tavern/releases/download/v0.3.1/xingzhan-tavern-v0.3.1.sha256)
 
-支持 Android 8.0（API 26）及以上的 arm64-v8a 设备。版本代码为 7，包名为 `cn.jiuguan.probe`，沿用此前发布的签名，可覆盖安装相同签名的测试版。首次打开需等待资源解压和本地服务启动。
+适用于 Android 8.0（API 26）及以上的 arm64-v8a 设备。版本代码为 8，包名为 `cn.jiuguan.probe`，签名与 v0.3.0 相同，可直接覆盖安装。
 
 从带「星栈合成」的旧版升级时，会移除该扩展及其设置，请先备份需要保留的数据。
 
-## v0.3.0 的变化
+## v0.3.1 的变化
+
+- **Gemini 4 预设**　打开「API 连接 → 聊天补全 → Google Vertex AI」，即可选择 Hydrogen（`gemini-4-hydrogen`）、Neon（`gemini-4-neon`）或 Carbon（`gemini-4-carbon`）。
+- **自定义模型 ID**　点击模型列表下方的「自定义模型 ID」，输入 ID 后点「使用此模型」。当前选择会随连接设置保存，也能通过绑定连接的预设恢复。
+- **推理档位与区域提示**　酒馆会按模型支持的档位发送推理参数。直连 Gemini 4 时，请将区域设为 `global`、`us` 或 `eu`。切换模型会保留原有区域设置。
+
+## 聊天与世界书
 
 - **最近的聊天**　点输入框左侧的时钟，即可从最近记录切换到其他角色或群组的会话。
 - **世界书检索**　在「世界书 → 选择以编辑」输入部分书名，可搜索当前用户已导入的全部世界书。
 - **聊天保存与流式回复**　长回复减少重复排版，意外断流时提示并保存已收到的内容。
 
-从源码构建此版本，请使用 [v0.3.0 标签下的源码](https://github.com/FORSTNOVA/xingzhan-tavern/tree/v0.3.0)，并参阅[无插件版构建说明](https://github.com/FORSTNOVA/xingzhan-tavern/blob/v0.3.0/SLIM-BUILD.md)。
+从源码构建此版本，请使用 [v0.3.1 标签下的源码](https://github.com/FORSTNOVA/xingzhan-tavern/tree/v0.3.1)，并参阅[无插件版构建说明](https://github.com/FORSTNOVA/xingzhan-tavern/blob/v0.3.1/SLIM-BUILD.md)。
 
 <details>
 <summary>v0.2-probe 历史版本：星栈合成、使用说明和验证记录</summary>
